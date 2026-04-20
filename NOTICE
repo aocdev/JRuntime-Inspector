@@ -1,0 +1,7 @@
+jruntime-inspector
+Copyright 2026 aocdev (Albert Ortells)
+
+This product was originally created by Albert Ortells (aocdev).
+
+This product has no third-party runtime dependencies.
+All profiling and reporting functionality is implemented using the Java Development Kit (JDK) only.
