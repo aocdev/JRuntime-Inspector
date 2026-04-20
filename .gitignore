@@ -41,10 +41,3 @@ build/
 
 ### Mac OS ###
 .DS_Store
-
-.agents
-.analisis
-.features
-.plans
-.docs
-report.md
