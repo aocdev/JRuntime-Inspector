@@ -9,9 +9,10 @@ import java.util.function.Supplier;
  * Main entry point for the jruntime-inspector library.
  *
  * <p>All methods are static and thread-safe via {@link ThreadLocal}.
- * Each thread maintains its own independent execution tree.
+ * Each thread maintains its own independent execution tree, so measurements
+ * on different threads never interfere with each other.
  *
- * <h2>Usage</h2>
+ * <p><b>Typical usage:</b>
  * <pre>{@code
  * // Optional: configure once at startup
  * Metrics.init(MetricsConfig.builder()
@@ -29,6 +30,11 @@ import java.util.function.Supplier;
  * Metrics.endRun();
  * Metrics.report().writeToFile("report.md");
  * }</pre>
+ *
+ * @see MetricsConfig
+ * @see MetricReport
+ * @see MetricScope
+ * @since 1.0.0
  */
 public final class Metrics {
 
@@ -162,7 +168,14 @@ public final class Metrics {
 
     /**
      * Returns a {@link MetricReport} for the current thread's run.
-     * Call after {@link #endRun()}.
+     *
+     * <p>Call after {@link #endRun()} to ensure the root node duration is finalised.
+     * If called before {@code endRun()}, the root duration will reflect time elapsed
+     * up to the moment of the call.
+     *
+     * @return the report for the current thread's execution tree; never {@code null}
+     * @see MetricReport#toMarkdown()
+     * @see MetricReport#writeToFile(String)
      */
     public static MetricReport report() {
         MetricContext ctx = requireContext();

@@ -9,13 +9,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Holds a completed metric tree and provides rendering methods.
+ * Holds a completed metric tree and renders it via a {@link MetricsReporter}.
  *
+ * <p>Obtain an instance by calling {@link Metrics#report()} after {@link Metrics#endRun()}.
+ * The same report object can be rendered multiple times or with different reporters.
+ *
+ * <p><b>Example usage:</b>
  * <pre>{@code
+ * Metrics.endRun();
  * MetricReport report = Metrics.report();
  * System.out.println(report.toMarkdown());
  * report.writeToFile("output/report.md");
  * }</pre>
+ *
+ * @see Metrics#report()
+ * @see MetricsReporter
+ * @since 1.0.0
  */
 public final class MetricReport {
 
@@ -29,7 +38,11 @@ public final class MetricReport {
         this.reporter = reporter;
     }
 
-    /** Renders the report as a Markdown string. */
+    /**
+     * Renders the report as a Markdown string.
+     *
+     * @return the full Markdown output produced by the active {@link MetricsReporter}
+     */
     public String toMarkdown() {
         return reporter.generate(root, config);
     }

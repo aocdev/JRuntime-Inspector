@@ -8,14 +8,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Generates a human-readable Markdown report from a metric tree.
+ * Built-in {@link MetricsReporter} that produces a human-readable Markdown report.
  *
- * <p>Sections produced:
+ * <p>The report contains three sections:
  * <ol>
- *   <li>Summary — total elapsed time, optional thread name</li>
- *   <li>Breakdown — hierarchical tree of measured nodes with percentage of parent</li>
- *   <li>Hotspots — nodes whose share of root duration exceeds the configured threshold</li>
+ *   <li><b>Summary</b> — total elapsed time and, optionally, the thread name</li>
+ *   <li><b>Breakdown</b> — indented execution tree with per-node duration and percentage of total</li>
+ *   <li><b>Hotspots</b> — flat list of nodes whose share of root duration exceeds
+ *       {@link MetricsConfig#getHotspotThresholdPercent()}</li>
  * </ol>
+ *
+ * <p>Nodes with a duration below {@link MetricsConfig#getThresholdMs()} are excluded from
+ * both the Breakdown and Hotspots sections.
+ *
+ * @see MetricsReporter
+ * @see MetricsConfig
+ * @since 1.0.0
  */
 public final class MarkdownReporter implements MetricsReporter {
 

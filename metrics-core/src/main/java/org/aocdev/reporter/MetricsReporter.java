@@ -4,17 +4,34 @@ import org.aocdev.MetricNode;
 import org.aocdev.MetricsConfig;
 
 /**
- * Strategy interface for generating reports from a completed metric tree.
- * Implement this to add custom output formats (JSON, HTML, etc.).
+ * Strategy interface for rendering a completed metric tree into a string report.
+ *
+ * <p>Implement this interface to produce any output format — JSON, HTML, CSV, etc.
+ * The built-in implementation is {@link MarkdownReporter}.
+ *
+ * <p><b>Example custom implementation:</b>
+ * <pre>{@code
+ * public class JsonReporter implements MetricsReporter {
+ *
+ *     @Override
+ *     public String generate(MetricNode root, MetricsConfig config) {
+ *         // traverse root.getChildren() recursively and build JSON
+ *     }
+ * }
+ * }</pre>
+ *
+ * @see MarkdownReporter
+ * @see MetricReport
+ * @since 1.0.0
  */
 public interface MetricsReporter {
 
     /**
-     * Generates a report string from the given root node.
+     * Renders the metric tree rooted at {@code root} into a report string.
      *
-     * @param root   the virtual root node of the execution tree
-     * @param config the active metrics configuration
-     * @return the report as a string
+     * @param root   the virtual root node of the execution tree (never {@code null})
+     * @param config the active metrics configuration (never {@code null})
+     * @return the rendered report; never {@code null}
      */
     String generate(MetricNode root, MetricsConfig config);
 }

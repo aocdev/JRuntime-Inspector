@@ -1,8 +1,26 @@
 package org.aocdev;
 
 /**
- * Configuration for the metrics library.
- * Obtain an instance via the builder: {@code MetricsConfig.builder().enabled(true).build()}.
+ * Immutable configuration for the metrics library.
+ *
+ * <p>Obtain an instance via the fluent builder:
+ * <pre>{@code
+ * MetricsConfig config = MetricsConfig.builder()
+ *         .enabled(true)
+ *         .thresholdMs(10)
+ *         .includeThreadName(true)
+ *         .hotspotThresholdPercent(40.0)
+ *         .build();
+ * Metrics.init(config);
+ * }</pre>
+ *
+ * <p>Call {@link Metrics#init(MetricsConfig)} once at application startup to
+ * replace the default configuration. All subsequent measurements on every thread
+ * will use the new settings.
+ *
+ * @see Metrics#init(MetricsConfig)
+ * @see MetricsConfig#defaults()
+ * @since 1.0.0
  */
 public final class MetricsConfig {
 
@@ -45,6 +63,11 @@ public final class MetricsConfig {
         return hotspotThresholdPercent;
     }
 
+    /**
+     * Fluent builder for {@link MetricsConfig}.
+     *
+     * @since 1.0.0
+     */
     public static final class Builder {
 
         private boolean enabled = true;
@@ -54,26 +77,43 @@ public final class MetricsConfig {
 
         private Builder() {}
 
+        /**
+         * Master switch for the library. Default: {@code true}.
+         * When {@code false} all {@link Metrics} calls become no-ops with zero overhead.
+         */
         public Builder enabled(boolean enabled) {
             this.enabled = enabled;
             return this;
         }
 
+        /**
+         * Minimum node duration (ms) to include in reports. Default: {@code 0} (show everything).
+         * Nodes with a recorded duration below this value are omitted from both the Breakdown
+         * and Hotspots sections.
+         */
         public Builder thresholdMs(long thresholdMs) {
             this.thresholdMs = thresholdMs;
             return this;
         }
 
+        /**
+         * When {@code true}, the thread name is printed in the Summary section. Default: {@code false}.
+         */
         public Builder includeThreadName(boolean includeThreadName) {
             this.includeThreadName = includeThreadName;
             return this;
         }
 
+        /**
+         * Percentage of total run time above which a node is flagged as a hotspot. Default: {@code 50.0}.
+         * Valid range is {@code 0.0–100.0}; set to {@code 100.0} to disable hotspot detection.
+         */
         public Builder hotspotThresholdPercent(double hotspotThresholdPercent) {
             this.hotspotThresholdPercent = hotspotThresholdPercent;
             return this;
         }
 
+        /** Builds the immutable {@link MetricsConfig}. */
         public MetricsConfig build() {
             return new MetricsConfig(this);
         }

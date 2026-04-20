@@ -6,9 +6,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Represents a single measured execution block.
- * Nodes form a tree: each node tracks its parent and children,
- * enabling hierarchical reporting of execution time.
+ * Represents a single measured execution block in the profiling tree.
+ *
+ * <p>Nodes are created by {@link Metrics#start(String)} and finalised by
+ * {@link Metrics#end()}. Each node references its parent and accumulates
+ * children, producing a hierarchical breakdown that mirrors the call structure
+ * of the instrumented code.
+ *
+ * <p>Duration is recorded in nanoseconds and only becomes meaningful after
+ * {@link #finish()} is called. Before that point {@link #getDurationNanos()}
+ * returns {@code 0}.
+ *
+ * @see Metrics
+ * @see MetricContext
+ * @since 1.0.0
  */
 public final class MetricNode {
 
