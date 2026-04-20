@@ -1,0 +1,128 @@
+package org.aocdev.reporter;
+
+import org.aocdev.MetricNode;
+import org.aocdev.MetricsConfig;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Generates a human-readable Markdown report from a metric tree.
+ *
+ * <p>Sections produced:
+ * <ol>
+ *   <li>Summary — total elapsed time, optional thread name</li>
+ *   <li>Breakdown — hierarchical tree of measured nodes with percentage of parent</li>
+ *   <li>Hotspots — nodes whose share of root duration exceeds the configured threshold</li>
+ * </ol>
+ */
+public final class MarkdownReporter implements MetricsReporter {
+
+    @Override
+    public String generate(MetricNode root, MetricsConfig config) {
+        StringBuilder sb = new StringBuilder();
+
+        long totalNanos = totalDuration(root);
+        long totalMs = totalNanos / 1_000_000L;
+
+        // Title
+        sb.append("# Execution Report — ").append(root.getName()).append("\n\n");
+
+        // Summary
+        sb.append("## Summary\n\n");
+        sb.append("- **Total time:** ").append(totalMs).append(" ms\n");
+        if (config.isIncludeThreadName()) {
+            sb.append("- **Thread:** ").append(Thread.currentThread().getName()).append("\n");
+        }
+        sb.append("\n");
+
+        // Breakdown
+        sb.append("## Breakdown\n\n");
+        if (root.getChildren().isEmpty()) {
+            sb.append("_No metrics recorded._\n\n");
+        } else {
+            for (MetricNode child : root.getChildren()) {
+                renderNode(sb, child, totalNanos, config, 0);
+            }
+            sb.append("\n");
+        }
+
+        // Hotspots
+        List<MetricNode> hotspots = new ArrayList<>();
+        collectHotspots(root, totalNanos, config.getHotspotThresholdPercent(), hotspots, config);
+
+        sb.append("## Hotspots\n\n");
+        if (hotspots.isEmpty()) {
+            sb.append("_No hotspots detected._\n");
+        } else {
+            for (MetricNode h : hotspots) {
+                double pct = percent(h.getDurationNanos(), totalNanos);
+                sb.append("- **").append(h.getName()).append("** — ")
+                  .append(h.getDurationMs()).append(" ms")
+                  .append(" (").append(String.format("%.1f", pct)).append("% of total) ⚠️\n");
+            }
+        }
+
+        return sb.toString();
+    }
+
+    private void renderNode(StringBuilder sb, MetricNode node, long rootNanos,
+                            MetricsConfig config, int depth) {
+        // Apply threshold filter
+        if (node.getDurationMs() < config.getThresholdMs()) {
+            return;
+        }
+
+        String indent = "  ".repeat(depth);
+        double pct = percent(node.getDurationNanos(), rootNanos);
+
+        sb.append(indent).append("- **").append(node.getName()).append("**")
+          .append(" (").append(node.getDurationMs()).append(" ms)")
+          .append(" → ").append(String.format("%.1f", pct)).append("%");
+
+        if (node.getTags() != null && !node.getTags().isEmpty()) {
+            sb.append(" `");
+            boolean first = true;
+            for (Map.Entry<String, String> e : node.getTags().entrySet()) {
+                if (!first) sb.append(", ");
+                sb.append(e.getKey()).append("=").append(e.getValue());
+                first = false;
+            }
+            sb.append("`");
+        }
+        sb.append("\n");
+
+        for (MetricNode child : node.getChildren()) {
+            renderNode(sb, child, rootNanos, config, depth + 1);
+        }
+    }
+
+    private void collectHotspots(MetricNode node, long rootNanos, double threshold,
+                                  List<MetricNode> result, MetricsConfig config) {
+        for (MetricNode child : node.getChildren()) {
+            if (child.getDurationMs() >= config.getThresholdMs()
+                    && percent(child.getDurationNanos(), rootNanos) >= threshold) {
+                result.add(child);
+            }
+            collectHotspots(child, rootNanos, threshold, result, config);
+        }
+    }
+
+    /** Computes the total duration by summing all top-level children of the root. */
+    private long totalDuration(MetricNode root) {
+        // If root itself has a duration (startRun/endRun sets it), use it.
+        if (root.getDurationNanos() > 0) {
+            return root.getDurationNanos();
+        }
+        // Otherwise sum top-level children.
+        return root.getChildren().stream()
+                .mapToLong(MetricNode::getDurationNanos)
+                .sum();
+    }
+
+    private double percent(long part, long total) {
+        if (total == 0) return 0.0;
+        return (part * 100.0) / total;
+    }
+}
